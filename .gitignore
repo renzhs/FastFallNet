@@ -1,0 +1,42 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Datasets (large files — download separately)
+datasets/
+
+# Experiment logs (auto-generated)
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Conda
+.conda/
+
+# Model weights (tracked via Git LFS or downloaded separately)
+weights/          ← uncomment if you do NOT want to track weights in git
+
+# Partial / intermediate results
+experiment_results/ablation_v3_partial_mobifall.csv
+
+#node modules
+node_modules/

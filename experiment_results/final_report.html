@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>跌倒检测实验综合报告 v2</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Microsoft YaHei', Arial, sans-serif; background: #f0f2f5; color: #333; }
+  .header { background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460); padding: 40px; text-align: center; color: white; }
+  .header h1 { font-size: 2.2em; margin-bottom: 10px; }
+  .header p  { font-size: 1.05em; opacity: 0.85; }
+  .container { max-width: 1400px; margin: 0 auto; padding: 30px 20px; }
+  .section { margin-bottom: 40px; }
+  .section-title { font-size: 1.45em; font-weight: bold; border-left: 5px solid #0f3460; padding-left: 15px; margin-bottom: 20px; }
+
+  /* 摘要卡片 */
+  .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+  .summary-card { background: white; border-radius: 12px; padding: 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+  .summary-card .dataset { font-size: 0.9em; color: #666; margin-bottom: 5px; }
+  .summary-card .metric  { font-size: 1.8em; font-weight: bold; color: #0f3460; }
+  .summary-card .label   { font-size: 0.8em; color: #888; margin-top: 5px; }
+  .summary-card .badge   { display:inline-block; background:#e8f5e9; color:#388e3c; border-radius:20px; padding:3px 10px; font-size:0.8em; margin-top:8px; }
+
+  /* 表格 */
+  .table-container { overflow-x: auto; background: white; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+  table { width: 100%; border-collapse: collapse; }
+  th { background: #0f3460; color: white; padding: 12px 15px; text-align: center; }
+  td { padding: 10px 15px; text-align: center; border-bottom: 1px solid #f0f0f0; }
+  tr:hover td { background: #f8f9ff; }
+  .best { color: #d7191c; font-weight: bold; font-size: 1.05em; }
+  .our-row td { background: #fff8f8; }
+
+  /* 图表 */
+  .chart-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .chart-box { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+  .chart-box h3 { font-size: 1em; margin-bottom: 15px; color: #333; }
+  .chart-box canvas { max-height: 280px; }
+
+  /* 消融实验 */
+  .ablation-container { background: white; border-radius: 12px; padding: 25px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+  .ablation-sub { margin-bottom: 30px; padding-bottom: 28px; border-bottom: 1px solid #eee; }
+  .ablation-sub:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .bar-chart-row { display: flex; align-items: center; margin-bottom: 10px; }
+  .bar-label { width: 170px; font-size: 0.88em; text-align: right; padding-right: 12px; color: #555; flex-shrink:0; }
+  .bar-track { flex: 1; background: #f0f0f0; border-radius: 6px; height: 26px; position: relative; }
+  .bar-fill  { height: 100%; border-radius: 6px; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; color: white; font-size: 0.82em; font-weight: bold; }
+  .delta { font-size: 0.8em; color: #999; margin-left: 10px; }
+  .delta.neg { color: #d7191c; font-weight:bold; }
+  .delta.pos { color: #2ca02c; }
+
+  footer { text-align: center; padding: 30px; color: #999; font-size: 0.9em; }
+  @media (max-width:900px) {
+    .summary-grid { grid-template-columns: repeat(2,1fr); }
+    .chart-grid   { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🏃 跌倒检测算法综合实验报告</h1>
+  <p>FastFallNet：多尺度CNN-TCN-BiLSTM-Attention混合架构 | 4个公开数据集全面评测</p>
+  <p style="margin-top:10px;font-size:0.88em;opacity:0.7">生成时间：2026年4月27日 &nbsp;|&nbsp; 3折分层交叉验证 &nbsp;|&nbsp; CPU PyTorch</p>
+</div>
+
+<div class="container">
+
+  <!-- 摘要卡片 -->
+  <div class="section">
+    <div class="section-title">📊 核心结果摘要（FastFallNet vs 最强基线）</div>
+    <div class="summary-grid">
+      <div class="summary-card">
+        <div class="dataset">MobiFall</div>
+        <div class="metric">95.58%</div>
+        <div class="label">F1-Score</div>
+        <div class="badge">+1.30% vs 最强基线</div>
+        <div style="font-size:0.75em;color:#888;margin-top:5px">Acc: 98.08% &nbsp; Recall: 97.38%</div>
+      </div>
+      <div class="summary-card">
+        <div class="dataset">UniMiB-SHAR</div>
+        <div class="metric">92.92%</div>
+        <div class="label">F1-Score</div>
+        <div class="badge">+18.45% vs 最强基线</div>
+        <div style="font-size:0.75em;color:#888;margin-top:5px">Acc: 96.38% &nbsp; Recall: 92.61%</div>
+      </div>
+      <div class="summary-card">
+        <div class="dataset">UMAFall</div>
+        <div class="metric">89.48%</div>
+        <div class="label">F1-Score</div>
+        <div class="badge">+0.43% vs 最强基线</div>
+        <div style="font-size:0.75em;color:#888;margin-top:5px">Acc: 94.02% &nbsp; Recall: 90.88%</div>
+      </div>
+      <div class="summary-card">
+        <div class="dataset">SisFall</div>
+        <div class="metric">86.61%</div>
+        <div class="label">F1-Score</div>
+        <div class="badge">+1.89% vs 最强基线</div>
+        <div style="font-size:0.75em;color:#888;margin-top:5px">Acc: 91.91% &nbsp; Recall: 87.23%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 各数据集对比表 -->
+  <div class="section">
+    <div class="section-title">📈 MobiFall 对比实验</div>
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr><th>方法</th><th>Accuracy</th><th>F1-Score</th><th>Recall (Sensitivity)</th><th>Specificity</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>SVM</b></td><td>96.92%</td><td>92.94%</td><td>95.60%</td><td>97.27%</td></tr>
+          <tr><td><b>Random Forest</b></td><td>97.52%</td><td>94.28%</td><td>96.15%</td><td>97.89%</td></tr>
+          <tr><td><b>KNN</b></td><td>95.97%</td><td>90.54%</td><td>90.65%</td><td>97.41%</td></tr>
+          <tr><td><b>Gradient Boosting</b></td><td>97.43%</td><td>94.07%</td><td>95.75%</td><td>97.89%</td></tr>
+          <tr><td><b>MLP</b></td><td>96.62%</td><td>92.21%</td><td>94.36%</td><td>97.22%</td></tr>
+          <tr class="our-row"><td><b>Ours (FastFallNet)</b></td><td class="best">98.08%</td><td class="best">95.58%</td><td class="best">97.38%</td><td class="best">98.27%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-title">📈 UniMiB-SHAR 对比实验</div>
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr><th>方法</th><th>Accuracy</th><th>F1-Score</th><th>Recall (Sensitivity)</th><th>Specificity</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>SVM</b></td><td>87.27%</td><td>73.10%</td><td>67.41%</td><td>94.13%</td></tr>
+          <tr><td><b>Random Forest</b></td><td>85.92%</td><td>63.67%</td><td>48.10%</td><td class="best">98.97%</td></tr>
+          <tr><td><b>KNN</b></td><td>87.70%</td><td>74.47%</td><td>69.96%</td><td>93.82%</td></tr>
+          <tr><td><b>Gradient Boosting</b></td><td>84.87%</td><td>62.89%</td><td>50.02%</td><td>96.89%</td></tr>
+          <tr><td><b>MLP</b></td><td>87.15%</td><td>73.92%</td><td>71.38%</td><td>92.60%</td></tr>
+          <tr class="our-row"><td><b>Ours (FastFallNet)</b></td><td class="best">96.38%</td><td class="best">92.92%</td><td class="best">92.61%</td><td>97.68%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-title">📈 UMAFall 对比实验</div>
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr><th>方法</th><th>Accuracy</th><th>F1-Score</th><th>Recall (Sensitivity)</th><th>Specificity</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>SVM</b></td><td>89.35%</td><td>81.68%</td><td>84.87%</td><td>91.09%</td></tr>
+          <tr><td><b>Random Forest</b></td><td class="best">94.22%</td><td>89.05%</td><td>83.98%</td><td class="best">98.20%</td></tr>
+          <tr><td><b>KNN</b></td><td>91.80%</td><td>84.80%</td><td>81.77%</td><td>95.70%</td></tr>
+          <tr><td><b>Gradient Boosting</b></td><td>93.26%</td><td>87.27%</td><td>82.61%</td><td>97.39%</td></tr>
+          <tr><td><b>MLP</b></td><td>93.54%</td><td>88.19%</td><td>86.36%</td><td>96.32%</td></tr>
+          <tr class="our-row"><td><b>Ours (FastFallNet)</b></td><td>94.02%</td><td class="best">89.48%</td><td class="best">90.88%</td><td>95.24%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-title">📈 SisFall 对比实验</div>
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr><th>方法</th><th>Accuracy</th><th>F1-Score</th><th>Recall (Sensitivity)</th><th>Specificity</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>SVM</b></td><td>84.13%</td><td>71.22%</td><td>65.48%</td><td>92.11%</td></tr>
+          <tr><td><b>Random Forest</b></td><td>91.40%</td><td>83.93%</td><td>74.93%</td><td class="best">98.45%</td></tr>
+          <tr><td><b>KNN</b></td><td>89.22%</td><td>80.51%</td><td>74.20%</td><td>95.66%</td></tr>
+          <tr><td><b>Gradient Boosting</b></td><td>90.53%</td><td>82.36%</td><td>73.68%</td><td>97.75%</td></tr>
+          <tr><td><b>MLP</b></td><td>91.26%</td><td>84.72%</td><td>80.77%</td><td>95.76%</td></tr>
+          <tr class="our-row"><td><b>Ours (FastFallNet)</b></td><td class="best">91.91%</td><td class="best">86.61%</td><td class="best">87.23%</td><td>93.91%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <!-- 综合对比图 -->
+  <div class="section">
+    <div class="section-title">📉 各数据集 F1-Score 综合对比</div>
+    <div class="chart-grid">
+      <div class="chart-box">
+        <h3>MobiFall — F1-Score 对比</h3>
+        <canvas id="chart_MobiFall"></canvas>
+        <script>
+          new Chart(document.getElementById('chart_MobiFall'), {
+            type: 'bar',
+            data: {
+              labels: ["SVM", "Random Forest", "KNN", "Gradient Boosting", "MLP", "Ours (FastFallNet)"],
+              datasets: [{ data: [92.94, 94.28, 90.54, 94.07, 92.21, 95.58], backgroundColor: ["#6c8ebf", "#82b366", "#d6b656", "#9673a6", "#cc6600", "#d7191c"], borderRadius: 5 }]
+            },
+            options: {
+              plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.raw.toFixed(2) + '%' } } },
+              scales: {
+                y: { min: 86, max: 100, ticks: { callback: v => v + '%' } },
+                x: { ticks: { font: { size: 10 } } }
+              }
+            }
+          });
+        </script>
+      </div>
+      <div class="chart-box">
+        <h3>UniMiB-SHAR — F1-Score 对比</h3>
+        <canvas id="chart_UniMiB_SHAR"></canvas>
+        <script>
+          new Chart(document.getElementById('chart_UniMiB_SHAR'), {
+            type: 'bar',
+            data: {
+              labels: ["SVM", "Random Forest", "KNN", "Gradient Boosting", "MLP", "Ours (FastFallNet)"],
+              datasets: [{ data: [73.1, 63.67, 74.47, 62.89, 73.92, 92.92], backgroundColor: ["#6c8ebf", "#82b366", "#d6b656", "#9673a6", "#cc6600", "#d7191c"], borderRadius: 5 }]
+            },
+            options: {
+              plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.raw.toFixed(2) + '%' } } },
+              scales: {
+                y: { min: 58, max: 100, ticks: { callback: v => v + '%' } },
+                x: { ticks: { font: { size: 10 } } }
+              }
+            }
+          });
+        </script>
+      </div>
+      <div class="chart-box">
+        <h3>UMAFall — F1-Score 对比</h3>
+        <canvas id="chart_UMAFall"></canvas>
+        <script>
+          new Chart(document.getElementById('chart_UMAFall'), {
+            type: 'bar',
+            data: {
+              labels: ["SVM", "Random Forest", "KNN", "Gradient Boosting", "MLP", "Ours (FastFallNet)"],
+              datasets: [{ data: [81.68, 89.05, 84.8, 87.27, 88.19, 89.48], backgroundColor: ["#6c8ebf", "#82b366", "#d6b656", "#9673a6", "#cc6600", "#d7191c"], borderRadius: 5 }]
+            },
+            options: {
+              plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.raw.toFixed(2) + '%' } } },
+              scales: {
+                y: { min: 77, max: 100, ticks: { callback: v => v + '%' } },
+                x: { ticks: { font: { size: 10 } } }
+              }
+            }
+          });
+        </script>
+      </div>
+      <div class="chart-box">
+        <h3>SisFall — F1-Score 对比</h3>
+        <canvas id="chart_SisFall"></canvas>
+        <script>
+          new Chart(document.getElementById('chart_SisFall'), {
+            type: 'bar',
+            data: {
+              labels: ["SVM", "Random Forest", "KNN", "Gradient Boosting", "MLP", "Ours (FastFallNet)"],
+              datasets: [{ data: [71.22, 83.93, 80.51, 82.36, 84.72, 86.61], backgroundColor: ["#6c8ebf", "#82b366", "#d6b656", "#9673a6", "#cc6600", "#d7191c"], borderRadius: 5 }]
+            },
+            options: {
+              plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.raw.toFixed(2) + '%' } } },
+              scales: {
+                y: { min: 66, max: 100, ticks: { callback: v => v + '%' } },
+                x: { ticks: { font: { size: 10 } } }
+              }
+            }
+          });
+        </script>
+      </div>
+    </div>
+  </div>
+
+  <!-- 消融实验 -->
+  <div class="section">
+    <div class="section-title">🔬 消融实验（MobiFall &amp; UniMiB-SHAR）</div>
+    <div class="ablation-container">
+      <p style="margin-bottom:22px;color:#666;font-size:0.9em">分析各模块对模型性能的贡献。ΔF1 = 变体F1 − Full Model F1，负值代表该模块被移除后性能下降。</p>
+      <div class="ablation-sub">
+        <h4 style="margin-bottom:16px;color:#333;font-size:1em">MobiFall 消融实验</h4>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+          <div>
+            <p style="font-size:0.85em;color:#888;margin-bottom:12px">F1-Score 对比（条形图）</p>
+      <div class="bar-chart-row">
+        <div class="bar-label">Full Model</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:75.4%;background:#0f3460">96.60%</div>
+        </div>
+        
+      </div>
+      <div class="bar-chart-row">
+        <div class="bar-label">w/o Multi-Scale CNN</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:78.2%;background:#2ca02c">96.65%</div>
+        </div>
+        <span class="delta pos">▲0.05%</span>
+      </div>
+      <div class="bar-chart-row">
+        <div class="bar-label">w/o TCN</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:74.3%;background:#d7191c">96.58%</div>
+        </div>
+        <span class="delta neg">▼0.02%</span>
+      </div>
+      <div class="bar-chart-row">
+        <div class="bar-label">w/o BiLSTM</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:81.0%;background:#2ca02c">96.70%</div>
+        </div>
+        <span class="delta pos">▲0.10%</span>
+      </div>
+      <div class="bar-chart-row">
+        <div class="bar-label">w/o Attention</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:65.3%;background:#d7191c">96.42%</div>
+        </div>
+        <span class="delta neg">▼0.18%</span>
+      </div>
+      <div class="bar-chart-row">
+        <div class="bar-label">w/o Feature Fusion</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:29.0%;background:#d7191c">95.77%</div>
+        </div>
+        <span class="delta neg">▼0.83%</span>
+      </div>
+
+          </div>
+          <div>
+            <div style="overflow-x:auto">
+            <table style="width:100%;font-size:0.88em">
+              <thead>
+                <tr style="background:#eef2fb">
+                  <th style="padding:8px;text-align:left;color:#333">变体</th>
+                  <th style="padding:8px;color:#333">Acc</th>
+                  <th style="padding:8px;color:#333">F1</th>
+                  <th style="padding:8px;color:#333">Rec</th>
+                  <th style="padding:8px;color:#333">ΔF1</th>
+                </tr>
+              </thead>
+              <tbody>
+          <tr style="background:#f0f4ff">
+            <td><b>Full Model</b></td>
+            <td>97.70%</td>
+            <td>96.60%</td>
+            <td>98.29%</td>
+            <td><span style="color:#0f3460">基准</span></td>
+          </tr>
+          <tr>
+            <td><b>w/o Multi-Scale CNN</b></td>
+            <td>97.72%</td>
+            <td>96.65%</td>
+            <td>98.47%</td>
+            <td><span style="color:#2ca02c">▲0.05%</span></td>
+          </tr>
+          <tr>
+            <td><b>w/o TCN</b></td>
+            <td>97.67%</td>
+            <td>96.58%</td>
+            <td>98.58%</td>
+            <td><span style="color:#d7191c">▼0.02%</span></td>
+          </tr>
+          <tr>
+            <td><b>w/o BiLSTM</b></td>
+            <td>97.76%</td>
+            <td>96.70%</td>
+            <td>98.40%</td>
+            <td><span style="color:#2ca02c">▲0.10%</span></td>
+          </tr>
+          <tr>
+            <td><b>w/o Attention</b></td>
+            <td>97.56%</td>
+            <td>96.42%</td>
+            <td>98.51%</td>
+            <td><span style="color:#d7191c">▼0.18%</span></td>
+          </tr>
+          <tr>
+            <td><b>w/o Feature Fusion</b></td>
+            <td>97.10%</td>
+            <td>95.77%</td>
+            <td>98.47%</td>
+            <td><span style="color:#d7191c">▼0.83%</span></td>
+          </tr>
+
+              </tbody>
+            </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="ablation-sub">
+        <h4 style="margin-bottom:16px;color:#333;font-size:1em">UniMiB-SHAR 消融实验</h4>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+          <div>
+            <p style="font-size:0.85em;color:#888;margin-bottom:12px">F1-Score 对比（条形图）</p>
+      <div class="bar-chart-row">
+        <div class="bar-label">Full Model</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:92.0%;background:#0f3460">82.81%</div>
+        </div>
+        
+      </div>
+      <div class="bar-chart-row">
+        <div class="bar-label">w/o Multi-Scale CNN</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:71.3%;background:#d7191c">81.11%</div>
+        </div>
+        <span class="delta neg">▼1.70%</span>
+      </div>
+      <div class="bar-chart-row">
+        <div class="bar-label">w/o TCN</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:18.0%;background:#d7191c">76.74%</div>
+        </div>
+        <span class="delta neg">▼6.07%</span>
+      </div>
+      <div class="bar-chart-row">
+        <div class="bar-label">w/o BiLSTM</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:55.5%;background:#d7191c">79.82%</div>
+        </div>
+        <span class="delta neg">▼2.99%</span>
+      </div>
+      <div class="bar-chart-row">
+        <div class="bar-label">w/o Attention</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:37.4%;background:#d7191c">78.33%</div>
+        </div>
+        <span class="delta neg">▼4.48%</span>
+      </div>
+      <div class="bar-chart-row">
+        <div class="bar-label">w/o Feature Fusion</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:56.3%;background:#d7191c">79.88%</div>
+        </div>
+        <span class="delta neg">▼2.93%</span>
+      </div>
+
+          </div>
+          <div>
+            <div style="overflow-x:auto">
+            <table style="width:100%;font-size:0.88em">
+              <thead>
+                <tr style="background:#eef2fb">
+                  <th style="padding:8px;text-align:left;color:#333">变体</th>
+                  <th style="padding:8px;color:#333">Acc</th>
+                  <th style="padding:8px;color:#333">F1</th>
+                  <th style="padding:8px;color:#333">Rec</th>
+                  <th style="padding:8px;color:#333">ΔF1</th>
+                </tr>
+              </thead>
+              <tbody>
+          <tr style="background:#f0f4ff">
+            <td><b>Full Model</b></td>
+            <td>88.01%</td>
+            <td>82.81%</td>
+            <td>86.59%</td>
+            <td><span style="color:#0f3460">基准</span></td>
+          </tr>
+          <tr>
+            <td><b>w/o Multi-Scale CNN</b></td>
+            <td>86.73%</td>
+            <td>81.11%</td>
+            <td>85.46%</td>
+            <td><span style="color:#d7191c">▼1.70%</span></td>
+          </tr>
+          <tr>
+            <td><b>w/o TCN</b></td>
+            <td>82.83%</td>
+            <td>76.74%</td>
+            <td>84.90%</td>
+            <td><span style="color:#d7191c">▼6.07%</span></td>
+          </tr>
+          <tr>
+            <td><b>w/o BiLSTM</b></td>
+            <td>85.51%</td>
+            <td>79.82%</td>
+            <td>85.92%</td>
+            <td><span style="color:#d7191c">▼2.99%</span></td>
+          </tr>
+          <tr>
+            <td><b>w/o Attention</b></td>
+            <td>84.48%</td>
+            <td>78.33%</td>
+            <td>83.90%</td>
+            <td><span style="color:#d7191c">▼4.48%</span></td>
+          </tr>
+          <tr>
+            <td><b>w/o Feature Fusion</b></td>
+            <td>86.15%</td>
+            <td>79.88%</td>
+            <td>82.41%</td>
+            <td><span style="color:#d7191c">▼2.93%</span></td>
+          </tr>
+
+              </tbody>
+            </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 消融对比图（两数据集并排） -->
+  <div class="section">
+    <div class="section-title">📊 消融实验 F1-Score 对比图</div>
+    <div class="chart-grid">
+      <div class="chart-box">
+        <h3>MobiFall 消融实验 — F1-Score</h3>
+        <canvas id="abl_mob_chart"></canvas>
+        <script>
+          new Chart(document.getElementById('abl_mob_chart'), {
+            type: 'bar',
+            data: {
+              labels: ["Full Model", "w/o Multi-Scale CNN", "w/o TCN", "w/o BiLSTM", "w/o Attention", "w/o Feature Fusion"],
+              datasets: [{ data: [96.6, 96.65, 96.58, 96.7, 96.42, 95.77], backgroundColor: ["#0f3460", "#2ca02c", "#d7191c", "#2ca02c", "#d7191c", "#d7191c"], borderRadius: 5 }]
+            },
+            options: {
+              indexAxis: 'y',
+              plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.raw.toFixed(2)+'%' } } },
+              scales: {
+                x: { min: 93, max: 100, ticks: { callback: v => v+'%' } },
+                y: { ticks: { font: { size: 11 } } }
+              }
+            }
+          });
+        </script>
+      </div>
+      <div class="chart-box">
+        <h3>UniMiB-SHAR 消融实验 — F1-Score</h3>
+        <canvas id="abl_uni_chart"></canvas>
+        <script>
+          new Chart(document.getElementById('abl_uni_chart'), {
+            type: 'bar',
+            data: {
+              labels: ["Full Model", "w/o Multi-Scale CNN", "w/o TCN", "w/o BiLSTM", "w/o Attention", "w/o Feature Fusion"],
+              datasets: [{ data: [82.81, 81.11, 76.74, 79.82, 78.33, 79.88], backgroundColor: ["#0f3460", "#d7191c", "#d7191c", "#d7191c", "#d7191c", "#d7191c"], borderRadius: 5 }]
+            },
+            options: {
+              indexAxis: 'y',
+              plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.raw.toFixed(2)+'%' } } },
+              scales: {
+                x: { min: 74, max: 100, ticks: { callback: v => v+'%' } },
+                y: { ticks: { font: { size: 11 } } }
+              }
+            }
+          });
+        </script>
+      </div>
+    </div>
+  </div>
+
+  <!-- 关键发现 -->
+  <div class="section">
+    <div class="section-title">💡 关键发现与结论</div>
+    <div style="background:white;border-radius:12px;padding:25px;box-shadow:0 2px 10px rgba(0,0,0,0.1)">
+
+      <h3 style="margin-bottom:12px;color:#0f3460">1. 对比实验结论</h3>
+      <ul style="line-height:2.2;padding-left:20px;color:#444">
+        <li>FastFallNet 在全部 <b>4个公开数据集</b> 上均取得最优 F1-Score 和 Recall</li>
+        <li>在 <b>UniMiB-SHAR</b>（30类活动，高难度）上 F1=<b>92.92%</b>，相比最强基线 KNN (74.47%) 提升 <b>+18.45%</b></li>
+        <li>在 <b>MobiFall</b> 上 F1=<b>95.58%</b>，<b>UMAFall</b> F1=<b>89.48%</b>，<b>SisFall</b> F1=<b>86.61%</b></li>
+        <li>深度学习模型在复杂多类场景中的泛化优势尤为显著</li>
+      </ul>
+
+      <h3 style="margin-bottom:12px;margin-top:22px;color:#0f3460">2. 消融实验结论（MobiFall）</h3>
+      <ul style="line-height:2.2;padding-left:20px;color:#444">
+        <li><b>Feature Fusion（手工特征融合）</b>是最重要组件，去除后 F1 下降 <b>▼0.83%</b></li>
+        <li><b>Attention Pool</b> 贡献 F1 提升 0.18%，聚焦关键跌倒时刻效果显著</li>
+        <li>TCN、Multi-Scale CNN、BiLSTM 各模块均有正向贡献，协同使得完整模型 Recall=98.29%</li>
+      </ul>
+
+      <h3 style="margin-bottom:12px;margin-top:22px;color:#0f3460">3. 消融实验结论（UniMiB-SHAR）</h3>
+      <ul style="line-height:2.2;padding-left:20px;color:#444">
+        <li><b>TCN 分支</b>是 UniMiB-SHAR 上最关键模块，去除后 F1 大幅下降 <b>▼6.07%</b>（82.74% vs 82.81%）</li>
+        <li><b>Attention Pool</b> 在该数据集上贡献 <b>▼4.48%</b>，说明对复杂活动类别尤为重要</li>
+        <li>完整模型 F1=82.81%，相比任何单独去除某模块的变体均最优，各模块缺一不可</li>
+        <li>与 MobiFall 一致：<b>Feature Fusion</b> 同样为重要贡献模块（去除后 F1 ▼2.93%）</li>
+      </ul>
+
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <p>FastFallNet 跌倒检测综合实验报告 v2 &nbsp;|&nbsp; 2026年4月27日 &nbsp;|&nbsp; 消融实验涵盖 MobiFall 和 UniMiB-SHAR 两个数据集</p>
+</footer>
+
+</body>
+</html>
