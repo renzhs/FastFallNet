@@ -1,0 +1,56 @@
+======================================================================
+FastFallNet Training — 20260528_075228
+Device: cpu
+======================================================================
+
+[1/5] Loading MobiFall dataset...
+[MobiFall] Loading dataset: E:/个人资料/论文/再出发/Fall-Detection/datasets/MobiFall
+[MobiFall] Samples: 12943, Fall: 2750, Non-fall: 10193
+  Samples: 12943  Fall=2750  Non-fall=10193
+  X shape: (12943, 150, 3)
+
+[2/5] Extracting handcrafted features...
+  Feature shape: (12943, 114)  (33.9s)
+
+[3/5] Fitting RobustScaler...
+  Scaler saved: C:\neil\东软信息学院\竞赛\26年\摔倒检测\projects\falldetect\api\scaler_params.pkl
+
+[4/5] Splitting train/val (80/20)...
+  Train: Fall=2200  Non-fall=8154
+  Val:   Fall=550  Non-fall=2039
+  pos_weight=3.71
+
+[5/5] Building FastFallNet...
+  Params: 911,459
+  feat_dim=114  dropout=0.3
+
+======================================================================
+Training start
+  Epochs=80  LR=0.0003  Patience=15
+  Loss = 0.7*CE + 0.3*Focal
+======================================================================
+Epoch   1/80  TL=0.1279  VL=0.1090  VA=0.9637  LR=0.000298
+Epoch   5/80  TL=0.0585  VL=0.0597  VA=0.9737  LR=0.000258
+Epoch  10/80  TL=0.0411  VL=0.0737  VA=0.9791  LR=0.000155
+Epoch  15/80  TL=0.0308  VL=0.0673  VA=0.9818  LR=0.000052
+Epoch  20/80  TL=0.0264  VL=0.0699  VA=0.9826  LR=0.000300
+Epoch  25/80  TL=0.0398  VL=0.0894  VA=0.9807  LR=0.000289
+
+Early stopping at epoch 27  (best VL=0.0595)
+
+Training done in 67.1 min  (best VL=0.0595)
+
+======================================================================
+Validation set evaluation
+======================================================================
+  Accuracy:    0.9815
+  F1-Score:   0.9728
+  Recall:     0.9823
+  Precision:  0.9641
+  Specificity:0.9809
+  Confusion:  TP=541  FN=9  TN=2000  FP=39
+
+Model saved: C:\neil\东软信息学院\竞赛\26年\摔倒检测\projects\falldetect\api\model.pth
+Config saved: C:\neil\东软信息学院\竞赛\26年\摔倒检测\projects\falldetect\api\training_config.pkl
+
+All done!

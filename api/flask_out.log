@@ -1,0 +1,12 @@
+[FallDetector] Loading model: E:\个人资料\论文\再出发\Fall-Detection\FastFallNet\api\..\models\best_model.pth
+[FallDetector] Device: cpu
+[FallDetector] Model loaded (754,120 params)
+Starting API server on 0.0.0.0:5005
+ * Serving Flask app 'app'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5005
+ * Running on http://10.192.7.89:5005
+Press CTRL+C to quit
+127.0.0.1 - - [25/May/2026 09:26:27] "POST /detect HTTP/1.1" 200 -
